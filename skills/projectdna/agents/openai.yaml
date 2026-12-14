@@ -1,0 +1,4 @@
+interface:
+  display_name: "ProjectDNA"
+  short_description: "Trace project evidence, changes and handoffs"
+  default_prompt: "Use $projectdna to trace one working path through this project and prepare an evidence-backed handoff."
