@@ -1,12 +1,12 @@
 ---
-name: projectdna
+name: tracebaton
 description: "Reconstruct an unfamiliar project from code, configuration, Git, engineering drawings and research data. Use for onboarding, tracing a module or experiment, evidence-backed project handoffs, progress updates and resuming across sessions. 适用于科研、机器人、嵌入式、机械和软件项目的接手、深挖、交接与增量更新。"
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
-# ProjectDNA
+# TraceBaton
 
 Help the next person make a decision or reproduce a result. Start with their question, audience, allowed roots, exclusions, depth, output format and prior records. Use their language. Infer a reasonable scope from the request when safe, and state it. Ask only if a missing boundary changes what may be read or done.
 
@@ -27,7 +27,9 @@ Help the next person make a decision or reproduce a result. Start with their que
 | Progress update | Compare a matching baseline with the current tree | Affected claims, downstream effects and remaining uncertainty are reconciled |
 | Resume collaboration | Recheck the previous checkpoint, branch, scope and unfinished work | Separate still-valid knowledge from stale assumptions and name the next action |
 
-For updates or persistent state, use [incremental review](references/updates.md). The optional [inventory helper](scripts/inventory.py) needs Python 3.10+ and a permitted external output path. It can find path signals and affected claim IDs. The reasoning workflow also works without Python or Git.
+For updates or persistent state, use [incremental review](references/updates.md). The optional [inventory helper](scripts/inventory.py) needs Python 3.10+ and an authorized external output path. Use `--trace` only when source inspection is permitted. Follow candidate links to the indicated lines, check both ends and label evidence from the previous snapshot as historical. The reasoning workflow also works without Python or Git.
+
+For each resume, look at both this round's changes and any `checkpoint.pending` IDs. An empty diff can still leave an unresolved decision. In a handoff, explain one change as a path from evidence to consumer to consequence, with a concrete next check. Keep uncertain items pending until verified. Use `--reviewed` only after recording the outcome, never just to clear a queue.
 
 ## Reconstruct and challenge
 

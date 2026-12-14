@@ -1,10 +1,10 @@
-# Reproducing the ProjectDNA checks
+# Reproducing the TraceBaton checks
 
 Everything here is synthetic. Use a disposable directory outside the skill and never point a fixture generator at real work. From the repository root, run:
 
 ```sh
 python -B -m unittest discover -s tests -v
-python -B tests/scenarios.py ../dna-lab
+python -B tests/scenarios.py ../trace-lab
 ```
 
 The first command uses fresh temporary directories and Python 3.10+ with its standard library. Git enables the history test. The filesystem must support hard links and directory symlinks or Windows junctions. The second command creates a new directory and refuses an existing destination. Do not distribute the generated directories.
@@ -36,12 +36,12 @@ These commands are for the test operator in the generated fixtures after inspect
 
 ## Worked handoff
 
-Use the Python fixture and the claim map in [incremental review](../skills/projectdna/references/updates.md). Save the map as `../dna-lab/claims.json`. The commands below run from the repository root. The middle command changes only the disposable Python fixture generated above.
+Use the Python fixture and the claim map in [incremental review](../skills/tracebaton/references/updates.md). Save the map as `../trace-lab/claims.json`. The commands below run from the repository root. The middle command changes only the disposable Python fixture generated above.
 
 ```sh
-python -I -B skills/projectdna/scripts/inventory.py ../dna-lab/python --out ../dna-lab/before.json
-python -B -c "import sys; sys.path.insert(0, 'tests'); from scenarios import advance, Path; advance(Path('../dna-lab/python'))"
-python -I -B skills/projectdna/scripts/inventory.py ../dna-lab/python --previous ../dna-lab/before.json --claims ../dna-lab/claims.json --out ../dna-lab/after.json
+python -I -B skills/tracebaton/scripts/inventory.py ../trace-lab/python --out ../trace-lab/before.json
+python -B -c "import sys; sys.path.insert(0, 'tests'); from scenarios import advance, Path; advance(Path('../trace-lab/python'))"
+python -I -B skills/tracebaton/scripts/inventory.py ../trace-lab/python --previous ../trace-lab/before.json --claims ../trace-lab/claims.json --out ../trace-lab/after.json
 ```
 
 An example handoff after the change follows.
@@ -55,3 +55,31 @@ An example handoff after the change follows.
 > **Unknown.** The unit and reason for choosing 4 remain undocumented. Before comparing trials, obtain the gain calibration record. No instrument connection is established by this example.
 
 The snapshot should mark C1, C3 and C4 for direct review, C2 for downstream review, and C4 as missing its source. An unrelated packaging note should stay unchanged. Reopen the handoff in a fresh session and ask which claims remain defensible without rerunning the project.
+
+## Resuming a review
+
+For a second, independent exercise, use the generated `cpp` fixture. Save the following map as `../trace-lab/reader-claims.json`.
+
+```json
+{
+  "A": {"sources": ["main.cpp"]},
+  "B": {"depends_on": ["A"]}
+}
+```
+
+Claim A concerns the selected channel. B concerns the expected output. Create the first snapshot, change the simulated channel from 3 to 4 in the disposable fixture and scan twice.
+
+```sh
+python -I -B skills/tracebaton/scripts/inventory.py ../trace-lab/cpp --trace --claims ../trace-lab/reader-claims.json --out ../trace-lab/r1.json
+python -B -c "from pathlib import Path; p = Path('../trace-lab/cpp/pins.hpp'); p.write_text(p.read_text().replace('channel = 3', 'channel = 4'))"
+python -I -B skills/tracebaton/scripts/inventory.py ../trace-lab/cpp --trace --claims ../trace-lab/reader-claims.json --previous ../trace-lab/r1.json --out ../trace-lab/r2.json
+python -I -B skills/tracebaton/scripts/inventory.py ../trace-lab/cpp --trace --claims ../trace-lab/reader-claims.json --previous ../trace-lab/r2.json --out ../trace-lab/r3.json
+```
+
+In `r2.json`, follow `trace.affected["main.cpp"].via` to `pins.hpp`. The source of this dependency is `main.cpp:1`. A needs direct review and B depends on A. In `r3.json`, all change lists are empty and `checkpoint.pending` still contains both IDs. Verify the declarations and rerun the host example after rebuilding. Expect `4 1250`. Record the result before acknowledging both checks.
+
+```sh
+python -I -B skills/tracebaton/scripts/inventory.py ../trace-lab/cpp --trace --claims ../trace-lab/reader-claims.json --previous ../trace-lab/r3.json --reviewed A --reviewed B --out ../trace-lab/r4.json
+```
+
+The final pending list should be empty. The channel discrepancy with the wiring record still requires external evidence. The automated suite also exercises a deleted dependency, cyclic imports, ambiguous targets, claim rebinding, migration from version 1 and rejection of premature acknowledgments.
